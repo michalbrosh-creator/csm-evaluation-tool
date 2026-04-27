@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSM Growth & Evaluation Tool</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f5f5f3;
+    --bg-tertiary: #ededea;
+    --text: #1a1a18;
+    --text-secondary: #6b6b67;
+    --text-tertiary: #9e9e99;
+    --border: rgba(0,0,0,0.12);
+    --border-strong: rgba(0,0,0,0.25);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg-secondary: #252523;
+      --bg-tertiary: #2e2e2b;
+      --text: #f0f0ed;
+      --text-secondary: #a0a09b;
+      --text-tertiary: #6a6a65;
+      --border: rgba(255,255,255,0.12);
+      --border-strong: rgba(255,255,255,0.25);
+    }
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg-tertiary);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .app-header {
+    margin-bottom: 2rem;
+  }
+  .app-header h1 {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .app-header p {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  /* Card */
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    margin-bottom: 12px;
+  }
+
+  /* Controls bar */
+  .controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .emp-select, .btn, .text-input {
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 7px 12px;
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .emp-select { flex: 1; min-width: 200px; }
+  .emp-select:focus, .text-input:focus { outline: none; border-color: var(--text-secondary); }
+  .btn { white-space: nowrap; }
+  .btn:hover { background: var(--bg-secondary); }
+  .btn-primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .btn-primary:hover { opacity: 0.85; background: var(--text); }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    border-bottom: 0.5px solid var(--border);
+    margin-bottom: 1.5rem;
+  }
+  .tab {
+    padding: 8px 18px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .tab.active {
+    color: var(--text);
+    border-bottom-color: var(--text);
+    font-weight: 500;
+  }
+
+  /* Section label */
+  .section-label {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-tertiary);
+    margin-bottom: 10px;
+  }
+
+  /* Competency card */
+  .comp-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+    margin-bottom: 10px;
+  }
+  .comp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+    gap: 12px;
+  }
+  .comp-title { font-size: 14px; font-weight: 500; color: var(--text); }
+  .comp-desc { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; line-height: 1.6; }
+
+  /* Score badge */
+  .score-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: var(--radius-md);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .score-na { background: var(--bg-secondary); color: var(--text-tertiary); }
+  .score-1 { background: #FAECE7; color: #993C1D; }
+  .score-2 { background: #FAEEDA; color: #854F0B; }
+  .score-3 { background: #EAF3DE; color: #3B6D11; }
+  .score-4 { background: #E1F5EE; color: #0F6E56; }
+
+  /* Rating buttons */
+  .rating-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .rating-btn {
+    width: 36px; height: 30px;
+    border-radius: var(--radius-md);
+    border: 0.5px solid var(--border-strong);
+    background: var(--bg);
+    font-size: 12px; font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.12s;
+    font-family: var(--font);
+  }
+  .rating-btn:hover { border-color: var(--text-secondary); }
+  .rating-btn.sel-1 { background: #FAECE7; color: #993C1D; border-color: #F0997B; }
+  .rating-btn.sel-2 { background: #FAEEDA; color: #854F0B; border-color: #EF9F27; }
+  .rating-btn.sel-3 { background: #EAF3DE; color: #3B6D11; border-color: #97C459; }
+  .rating-btn.sel-4 { background: #E1F5EE; color: #0F6E56; border-color: #5DCAA5; }
+  .rating-label { font-size: 11px; color: var(--text-tertiary); margin-left: 4px; }
+
+  /* Notes */
+  .notes-input {
+    width: 100%;
+    margin-top: 10px;
+    font-size: 13px;
+    font-family: var(--font);
+    padding: 8px 10px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    color: var(--text);
+    resize: none;
+    height: 56px;
+    line-height: 1.5;
+    transition: border-color 0.12s;
+  }
+  .notes-input:focus { outline: none; border-color: var(--border-strong); background: var(--bg); }
+
+  /* Summary */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .metric-card {
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    padding: 0.9rem;
+    text-align: center;
+  }
+  .metric-val { font-size: 24px; font-weight: 500; color: var(--text); }
+  .metric-lbl { font-size: 11px; color: var(--text-tertiary); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  /* Pills */
+  .pill-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .pill { font-size: 12px; padding: 4px 12px; border-radius: 20px; }
+  .pill-green { background: #EAF3DE; color: #3B6D11; }
+  .pill-amber { background: #FAEEDA; color: #854F0B; }
+  .pill-coral { background: #FAECE7; color: #993C1D; }
+
+  /* Level bar */
+  .level-bar { display: flex; gap: 4px; align-items: center; margin-bottom: 1.5rem; }
+  .level-seg { height: 6px; flex: 1; border-radius: 3px; background: var(--border); }
+  .level-seg.filled { background: #1D9E75; }
+  .level-text { font-size: 12px; color: var(--text-secondary); margin-left: 10px; white-space: nowrap; }
+
+  /* Promo bar */
+  .promo-bar {
+    background: var(--bg-secondary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 0.9rem 1.25rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .promo-title { font-size: 13px; font-weight: 500; color: var(--text); }
+  .promo-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .next-level-badge { font-size: 11px; padding: 3px 10px; border-radius: var(--radius-md); background: #E1F5EE; color: #0F6E56; font-weight: 500; white-space: nowrap; flex-shrink: 0; }
+
+  /* Growth */
+  .growth-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+    margin-bottom: 10px;
+  }
+  .growth-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .growth-text { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+
+  /* Action row */
+  .action-row { display: flex; gap: 10px; margin-top: 1rem; flex-wrap: wrap; }
+
+  /* Empty state */
+  .empty-state { text-align: center; padding: 4rem 0; color: var(--text-tertiary); font-size: 14px; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    width: 100%;
+    max-width: 400px;
+    border: 0.5px solid var(--border);
+  }
+  .modal h3 { font-size: 16px; font-weight: 500; margin-bottom: 1rem; }
+  .modal label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px; margin-top: 12px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 1.25rem; justify-content: flex-end; }
+
+  /* Export panel */
+  .export-panel {
+    background: var(--bg-secondary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Print styles */
+  @media print {
+    body { background: white; padding: 0; }
+    .controls, .tabs, .action-row, .notes-input { display: none; }
+    .card, .comp-card, .growth-card { break-inside: avoid; border: 1px solid #ddd; }
+    .app-header h1::after { content: ' — Review Report'; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="app-header">
+    <h1>CSM growth &amp; evaluation</h1>
+    <p>Score competencies, track development, and prepare for reviews — all data stays local in your browser.</p>
+  </div>
+
+  <div class="controls">
+    <select class="emp-select" id="empSelect" onchange="loadEmployee()">
+      <option value="">— select team member —</option>
+      <option value="new">+ add team member</option>
+    </select>
+    <button class="btn" onclick="openModal()" id="editBtn" style="display:none">Edit</button>
+    <button class="btn" onclick="exportCSV()" id="exportBtn" style="display:none">Export CSV</button>
+    <button class="btn" onclick="printReview()" id="printBtn" style="display:none">Print review</button>
+    <button class="btn" onclick="deleteEmployee()" id="deleteBtn" style="display:none" style="color:#993C1D">Remove</button>
+  </div>
+
+  <div id="mainContent" class="hidden">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('eval',this)">Evaluation</div>
+      <div class="tab" onclick="switchTab('summary',this)">Summary</div>
+      <div class="tab" onclick="switchTab('growth',this)">Growth plan</div>
+      <div class="tab" onclick="switchTab('history',this)">History</div>
+    </div>
+
+    <!-- Evaluation tab -->
+    <div id="tab-eval">
+      <div class="section-label">Competencies — score each 1–4</div>
+      <div id="compList"></div>
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="saveSnapshot()">Save review snapshot</button>
+        <button class="btn" onclick="goTab('summary')">View summary →</button>
+      </div>
+    </div>
+
+    <!-- Summary tab -->
+    <div id="tab-summary" class="hidden">
+      <div class="summary-grid" id="summaryGrid"></div>
+      <div class="section-label">Strengths</div>
+      <div class="pill-row" id="strengthRow"></div>
+      <div class="section-label">Development areas</div>
+      <div class="pill-row" id="devRow"></div>
+      <div class="section-label">Readiness for next level</div>
+      <div class="level-bar" id="levelBar"></div>
+      <div id="promoBar"></div>
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="goTab('growth')">Build growth plan →</button>
+        <button class="btn" onclick="printReview()">Print / save PDF</button>
+      </div>
+    </div>
+
+    <!-- Growth plan tab -->
+    <div id="tab-growth" class="hidden">
+      <div class="section-label">Focus areas</div>
+      <div id="growthList"></div>
+      <div class="action-row">
+        <button class="btn" onclick="printReview()">Print growth plan</button>
+      </div>
+    </div>
+
+    <!-- History tab -->
+    <div id="tab-history" class="hidden">
+      <div class="section-label">Review snapshots</div>
+      <div id="historyList"></div>
+      <div class="export-panel" id="exportHint">
+        Snapshots are saved in your browser's local storage. Use "Export CSV" above to back up data to a file.
+      </div>
+    </div>
+  </div>
+
+  <div id="emptyState" class="empty-state">
+    Select or add a team member to begin
+  </div>
+</div>
+
+<!-- Add/Edit modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modalTitle">Add team member</h3>
+    <label>Name</label>
+    <input type="text" class="text-input" id="empName" style="width:100%" placeholder="e.g. Jordan Lee">
+    <label>Level</label>
+    <select class="emp-select" id="empLevel" style="width:100%;flex:none">
+      <option>SMB CSM</option>
+      <option>Mid-Market CSM</option>
+      <option>Enterprise CSM</option>
+      <option>Principal CSM</option>
+    </select>
+    <label>Review period (optional)</label>
+    <input type="text" class="text-input" id="empPeriod" style="width:100%" placeholder="e.g. Q2 2025">
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEmployee()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────────
+
+const LEVELS = ['SMB CSM','Mid-Market CSM','Enterprise CSM','Principal CSM'];
+
+const COMPS = [
+  {key:'rel', title:'Customer engagement & relationship building', descs:{
+    'SMB CSM':'Builds strong relationships; demonstrates empathy, curiosity, clear communication, and consistent follow-through.',
+    'Mid-Market CSM':'Drives strategic partnerships; anticipates needs, builds multi-stakeholder relationships, embeds Riverside as core to customer strategy.',
+    'Enterprise CSM':'Acts as strategic advisor; aligns solutions with customer business goals, builds trusted executive relationships, and forges cross-functional connections.',
+    'Principal CSM':'Champions the customer voice across Riverside; uses empathy and curiosity to shape strategy at scale.'
+  }},
+  {key:'prod', title:'Industry & product knowledge', descs:{
+    'SMB CSM':'Deep product knowledge; confidently guides customers through tailored setups and applies industry insight for quick wins.',
+    'Mid-Market CSM':'Translates product to business value; connects capabilities to measurable outcomes and identifies expansion opportunities.',
+    'Enterprise CSM':'Trusted product expert; translates solutions into tangible business outcomes and expands adoption across departments.',
+    'Principal CSM':'Product authority and thought leader; advises on complex implementations, influences product direction, and mentors others.'
+  }},
+  {key:'comm', title:'Effective communication', descs:{
+    'SMB CSM':'Clear, concise, empathetic communication; adapts to customer style, maintains consistent follow-ups, and seeks feedback.',
+    'Mid-Market CSM':'Confident, outcome-focused conversations; uncovers deeper needs, balances empathy with assertiveness, communicates cross-functionally.',
+    'Enterprise CSM':'Executive presence; tailors messaging from technical to C-suite, drives clarity with data-driven storytelling.',
+    'Principal CSM':'Shapes narratives that inspire confidence; uses deep listening to surface insights that influence product and customer strategy.'
+  }},
+  {key:'pro', title:'Proactivity & organizational skills', descs:{
+    'SMB CSM':'Executes with reliability; anticipates basic risks, stays organized, consistently executes core processes on time.',
+    'Mid-Market CSM':'Engages proactively before issues arise; manages book of business with discipline, balances priorities, identifies trends.',
+    'Enterprise CSM':'Strategic account management; develops data-driven action plans, manages complex stakeholders and initiatives with precision.',
+    'Principal CSM':'Drives scalable systems for proactivity; mentors others to act before challenges appear and ensures operational excellence.'
+  }},
+  {key:'com2', title:'Commercial skills', descs:{
+    'SMB CSM':'Drives retention and expansion; maintains visibility into churn risks, identifies high-potential accounts, converts opportunities quickly.',
+    'Mid-Market CSM':'Strategic client partnerships; aligns Riverside value to customer goals, nurtures long-term opportunities, negotiates confidently.',
+    'Enterprise CSM':'Expands strategic relationships; navigates complex deals and procurement, drives Riverside expansion beyond assigned teams.',
+    'Principal CSM':'Drives strategic revenue growth; influences pricing strategy, mentors others in value-based selling, manages portfolio with long-term vision.'
+  }},
+  {key:'cult', title:'Culture & collaboration', descs:{
+    'SMB CSM':'Growth mindset; seeks feedback, takes ownership of development, collaborates, and improves processes with resilience.',
+    'Mid-Market CSM':'Initiative and collaboration; seeks challenges, shares best practices, takes ownership in improving team operations.',
+    'Enterprise CSM':'Models growth and leadership; leads with resilience, fosters learning mindset, elevates team through mentorship.',
+    'Principal CSM':'Continuously evolves; shapes culture of growth and accountability, fosters cross-team collaboration, drives company-wide performance.'
+  }}
+];
+
+const LABELS = ['Needs support','Developing','Meeting expectations','Exceeding'];
+const SHORT_NAMES = {
+  'Customer engagement & relationship building':'Relationships',
+  'Industry & product knowledge':'Product knowledge',
+  'Effective communication':'Communication',
+  'Proactivity & organizational skills':'Proactivity',
+  'Commercial skills':'Commercial',
+  'Culture & collaboration':'Culture'
+};
+const SCORE_CLASSES = ['score-1','score-2','score-3','score-4'];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+
+let employees = {};
+let current = null;
+let editingId = null;
+
+function loadState() {
+  try {
+    const d = localStorage.getItem('csm_eval_v2');
+    if (d) employees = JSON.parse(d);
+  } catch(e) {}
+  rebuildSelect();
+}
+
+function saveState() {
+  localStorage.setItem('csm_eval_v2', JSON.stringify(employees));
+}
+
+function rebuildSelect() {
+  const sel = document.getElementById('empSelect');
+  const cur = sel.value;
+  while (sel.options.length > 2) sel.remove(1);
+  Object.entries(employees).forEach(([id, emp]) => {
+    const opt = document.createElement('option');
+    opt.value = id; opt.text = emp.name + ' · ' + emp.level;
+    sel.insertBefore(opt, sel.options[sel.options.length - 1]);
+  });
+  if (cur && employees[cur]) sel.value = cur;
+}
+
+// ── Employee CRUD ─────────────────────────────────────────────────────────────
+
+function loadEmployee() {
+  const v = document.getElementById('empSelect').value;
+  if (v === 'new') { editingId = null; openModal(); return; }
+  if (!v) { showEmpty(); return; }
+  current = v;
+  document.getElementById('mainContent').classList.remove('hidden');
+  document.getElementById('emptyState').classList.add('hidden');
+  ['editBtn','exportBtn','printBtn','deleteBtn'].forEach(id => document.getElementById(id).style.display = '');
+  renderEval();
+  switchTabById('eval');
+}
+
+function openModal() {
+  document.getElementById('modalTitle').textContent = editingId ? 'Edit team member' : 'Add team member';
+  if (editingId) {
+    const e = employees[editingId];
+    document.getElementById('empName').value = e.name;
+    document.getElementById('empLevel').value = e.level;
+    document.getElementById('empPeriod').value = e.period || '';
+  } else {
+    document.getElementById('empName').value = '';
+    document.getElementById('empLevel').value = 'SMB CSM';
+    document.getElementById('empPeriod').value = '';
+  }
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('empSelect').value = editingId || 'new';
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  if (!current) document.getElementById('empSelect').value = '';
+  else document.getElementById('empSelect').value = current;
+}
+
+function saveEmployee() {
+  const name = document.getElementById('empName').value.trim();
+  const level = document.getElementById('empLevel').value;
+  const period = document.getElementById('empPeriod').value.trim();
+  if (!name) { alert('Please enter a name.'); return; }
+  const id = editingId || 'e' + Date.now();
+  if (!employees[id]) employees[id] = { scores:{}, notes:{}, history:[] };
+  employees[id].name = name;
+  employees[id].level = level;
+  employees[id].period = period;
+  saveState();
+  rebuildSelect();
+  closeModal();
+  document.getElementById('empSelect').value = id;
+  current = id;
+  document.getElementById('mainContent').classList.remove('hidden');
+  document.getElementById('emptyState').classList.add('hidden');
+  ['editBtn','exportBtn','printBtn','deleteBtn'].forEach(i => document.getElementById(i).style.display = '');
+  renderEval();
+  switchTabById('eval');
+}
+
+function deleteEmployee() {
+  const emp = employees[current];
+  if (!confirm('Remove ' + emp.name + '? This cannot be undone.')) return;
+  delete employees[current];
+  current = null;
+  saveState();
+  rebuildSelect();
+  document.getElementById('empSelect').value = '';
+  showEmpty();
+}
+
+function showEmpty() {
+  current = null;
+  document.getElementById('mainContent').classList.add('hidden');
+  document.getElementById('emptyState').classList.remove('hidden');
+  ['editBtn','exportBtn','printBtn','deleteBtn'].forEach(i => document.getElementById(i).style.display = 'none');
+}
+
+// ── Eval tab ──────────────────────────────────────────────────────────────────
+
+function renderEval() {
+  const emp = employees[current];
+  const list = document.getElementById('compList');
+  list.innerHTML = '';
+  COMPS.forEach(c => {
+    const score = emp.scores[c.key] || 0;
+    const note = emp.notes[c.key] || '';
+    const desc = c.descs[emp.level] || '';
+    const badgeClass = score ? SCORE_CLASSES[score-1] : 'score-na';
+    const badgeText = score ? LABELS[score-1] : 'Not rated';
+    const div = document.createElement('div');
+    div.className = 'comp-card';
+    div.innerHTML = `
+      <div class="comp-header">
+        <div class="comp-title">${c.title}</div>
+        <div class="score-badge ${badgeClass}" id="badge-${current}-${c.key}">${badgeText}</div>
+      </div>
+      <div class="comp-desc">${desc}</div>
+      <div class="rating-row">
+        ${[1,2,3,4].map(n => `<button class="rating-btn${score===n?' sel-'+n:''}" id="rbtn-${current}-${c.key}-${n}" onclick="setScore('${c.key}',${n})">${n}</button>`).join('')}
+        <span class="rating-label">1 Needs support &nbsp;·&nbsp; 2 Developing &nbsp;·&nbsp; 3 Meeting expectations &nbsp;·&nbsp; 4 Exceeding</span>
+      </div>
+      <textarea class="notes-input" placeholder="Notes on this competency..." onchange="setNote('${c.key}',this.value)">${note}</textarea>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function setScore(key, n) {
+  if (!current) return;
+  employees[current].scores[key] = n;
+  saveState();
+  for (let i = 1; i <= 4; i++) {
+    const btn = document.getElementById(`rbtn-${current}-${key}-${i}`);
+    if (btn) btn.className = 'rating-btn' + (i === n ? ' sel-'+n : '');
+  }
+  const badge = document.getElementById(`badge-${current}-${key}`);
+  if (badge) { badge.className = 'score-badge ' + SCORE_CLASSES[n-1]; badge.textContent = LABELS[n-1]; }
+}
+
+function setNote(key, val) {
+  if (!current) return;
+  employees[current].notes[key] = val;
+  saveState();
+}
+
+function saveSnapshot() {
+  const emp = employees[current];
+  const rated = COMPS.filter(c => emp.scores[c.key]).length;
+  if (rated === 0) { alert('Please score at least one competency before saving a snapshot.'); return; }
+  const snapshot = {
+    date: new Date().toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric'}),
+    period: emp.period || '',
+    scores: {...emp.scores},
+    notes: {...emp.notes}
+  };
+  if (!emp.history) emp.history = [];
+  emp.history.unshift(snapshot);
+  saveState();
+  alert('Review snapshot saved for ' + emp.name + '.');
+}
+
+// ── Summary tab ───────────────────────────────────────────────────────────────
+
+function renderSummary() {
+  const emp = employees[current];
+  const scores = COMPS.map(c => emp.scores[c.key] || 0).filter(s => s > 0);
+  const avg = scores.length ? scores.reduce((a,b) => a+b, 0) / scores.length : 0;
+  const high = COMPS.filter(c => (emp.scores[c.key]||0) >= 3);
+  const low = COMPS.filter(c => (emp.scores[c.key]||0) > 0 && (emp.scores[c.key]||0) <= 2);
+
+  document.getElementById('summaryGrid').innerHTML = `
+    <div class="metric-card"><div class="metric-val">${avg ? avg.toFixed(1) : '—'}</div><div class="metric-lbl">Avg score</div></div>
+    <div class="metric-card"><div class="metric-val">${scores.length}/6</div><div class="metric-lbl">Rated</div></div>
+    <div class="metric-card"><div class="metric-val">${high.length}</div><div class="metric-lbl">Strengths</div></div>
+    <div class="metric-card"><div class="metric-val">${low.length}</div><div class="metric-lbl">Dev areas</div></div>
+  `;
+
+  document.getElementById('strengthRow').innerHTML = high.map(c =>
+    `<span class="pill pill-green">${SHORT_NAMES[c.title]||c.title}</span>`
+  ).join('') || `<span style="font-size:13px;color:var(--text-tertiary)">None scored 3+ yet</span>`;
+
+  document.getElementById('devRow').innerHTML = low.map(c =>
+    `<span class="pill pill-coral">${SHORT_NAMES[c.title]||c.title}</span>`
+  ).join('') || `<span style="font-size:13px;color:var(--text-tertiary)">No low scores — great!</span>`;
+
+  const levelIdx = LEVELS.indexOf(emp.level);
+  const nextLevel = LEVELS[levelIdx + 1] || 'Principal CSM';
+  const readiness = avg ? Math.round((avg / 4) * 100) : 0;
+  const filledSegs = Math.round((readiness / 100) * 4);
+  let barHtml = '';
+  for (let i = 0; i < 4; i++) barHtml += `<div class="level-seg${i < filledSegs ? ' filled' : ''}"></div>`;
+  barHtml += `<span class="level-text">${readiness}% ready for ${nextLevel}</span>`;
+  document.getElementById('levelBar').innerHTML = barHtml;
+
+  let promoHtml = '';
+  if (readiness >= 75) {
+    promoHtml = `<div class="promo-bar"><div><div class="promo-title">Strong candidate for promotion</div><div class="promo-sub">${emp.name} is performing well across most competencies at the ${emp.level} level.</div></div><span class="next-level-badge">${nextLevel}</span></div>`;
+  } else if (readiness >= 50) {
+    promoHtml = `<div class="promo-bar"><div><div class="promo-title">On track — continue developing</div><div class="promo-sub">Focus on development areas before considering promotion to ${nextLevel}.</div></div></div>`;
+  } else if (avg > 0) {
+    promoHtml = `<div class="promo-bar"><div><div class="promo-title">Early stage — foundational growth needed</div><div class="promo-sub">Prioritize core competencies at the ${emp.level} level first.</div></div></div>`;
+  }
+  document.getElementById('promoBar').innerHTML = promoHtml;
+}
+
+// ── Growth plan tab ───────────────────────────────────────────────────────────
+
+function renderGrowth() {
+  const emp = employees[current];
+  const low = COMPS.filter(c => (emp.scores[c.key]||0) > 0 && (emp.scores[c.key]||0) <= 2);
+  const unrated = COMPS.filter(c => !emp.scores[c.key]);
+  const list = document.getElementById('growthList');
+  list.innerHTML = '';
+
+  if (!low.length && !unrated.length) {
+    list.innerHTML = '<p style="font-size:13px;color:var(--text-secondary);padding:1rem 0">All competencies scored 3 or above — consider planning for the next level.</p>';
+    return;
+  }
+
+  low.forEach(c => {
+    const score = emp.scores[c.key];
+    const d = document.createElement('div');
+    d.className = 'growth-card';
+    d.innerHTML = `
+      <div class="growth-title">${c.title} <span class="pill pill-${score===1?'coral':'amber'}" style="font-size:11px;padding:2px 8px">${LABELS[score-1]}</span></div>
+      <div class="growth-text"><strong>Expected at ${emp.level}:</strong> ${c.descs[emp.level]||''}</div>
+      ${emp.notes[c.key] ? `<div class="growth-text" style="margin-top:6px;padding-top:6px;border-top:0.5px solid var(--border)"><strong>Manager notes:</strong> ${emp.notes[c.key]}</div>` : ''}
+    `;
+    list.appendChild(d);
+  });
+
+  if (unrated.length) {
+    const d = document.createElement('div');
+    d.className = 'growth-card';
+    d.style.borderColor = 'var(--border)';
+    d.innerHTML = `<div class="growth-title" style="color:var(--text-secondary)">${unrated.length} competenc${unrated.length===1?'y':'ies'} not yet evaluated</div><div class="growth-text">${unrated.map(c=>c.title).join(' · ')}</div>`;
+    list.appendChild(d);
+  }
+}
+
+// ── History tab ───────────────────────────────────────────────────────────────
+
+function renderHistory() {
+  const emp = employees[current];
+  const history = emp.history || [];
+  const list = document.getElementById('historyList');
+  if (!history.length) {
+    list.innerHTML = '<p style="font-size:13px;color:var(--text-secondary);padding-bottom:1rem">No snapshots saved yet. Score the evaluation tab and click "Save review snapshot".</p>';
+    return;
+  }
+  list.innerHTML = history.map((snap, i) => {
+    const scores = COMPS.map(c => snap.scores[c.key]||0).filter(s=>s>0);
+    const avg = scores.length ? (scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1) : '—';
+    return `
+      <div class="card" style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div>
+            <div style="font-size:14px;font-weight:500">${snap.date}${snap.period?' — '+snap.period:''}</div>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">Avg score: ${avg} &nbsp;·&nbsp; ${scores.length}/6 rated</div>
+          </div>
+          <button class="btn" style="font-size:12px;padding:5px 10px" onclick="loadSnapshot(${i})">Load</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${COMPS.map(c => {
+            const s = snap.scores[c.key]||0;
+            return s ? `<span class="pill ${['pill-coral','pill-amber','pill-green','pill-green'][s-1]}" style="font-size:11px;padding:2px 8px">${SHORT_NAMES[c.title]||c.title}: ${s}</span>` : '';
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function loadSnapshot(i) {
+  const emp = employees[current];
+  const snap = emp.history[i];
+  emp.scores = {...snap.scores};
+  emp.notes = {...snap.notes};
+  saveState();
+  renderEval();
+  switchTabById('eval');
+}
+
+// ── Export CSV ────────────────────────────────────────────────────────────────
+
+function exportCSV() {
+  const emp = employees[current];
+  const rows = [['Name','Level','Period','Competency','Score','Label','Notes']];
+  COMPS.forEach(c => {
+    const s = emp.scores[c.key] || 0;
+    rows.push([emp.name, emp.level, emp.period||'', c.title, s||'', s?LABELS[s-1]:'', (emp.notes[c.key]||'').replace(/"/g,'""')]);
+  });
+  const csv = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = emp.name.replace(/\s+/g,'_') + '_evaluation.csv';
+  a.click();
+}
+
+// ── Print ─────────────────────────────────────────────────────────────────────
+
+function printReview() {
+  window.print();
+}
+
+// ── Tab routing ───────────────────────────────────────────────────────────────
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  showTabContent(name);
+}
+
+function goTab(name) {
+  const tabEls = document.querySelectorAll('.tab');
+  const names = ['eval','summary','growth','history'];
+  tabEls.forEach((t,i) => t.classList.toggle('active', names[i]===name));
+  showTabContent(name);
+}
+
+function switchTabById(name) {
+  const tabEls = document.querySelectorAll('.tab');
+  const names = ['eval','summary','growth','history'];
+  tabEls.forEach((t,i) => t.classList.toggle('active', names[i]===name));
+  showTabContent(name);
+}
+
+function showTabContent(name) {
+  ['eval','summary','growth','history'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('hidden', t!==name);
+  });
+  if (name==='summary') renderSummary();
+  if (name==='growth') renderGrowth();
+  if (name==='history') renderHistory();
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+loadState();
+</script>
+</body>
+</html>
